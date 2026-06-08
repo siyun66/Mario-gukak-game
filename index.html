@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>슈퍼 국악 마리오 어드벤처 🎮</title>
+  <style>
+    :root {
+      --sky: #70a1ff; 
+      --sky-sunset: #ff7f50; 
+      --mario-red: #ff4757;
+      --brick: #d14424;
+      --ground: #ffbe76; 
+      --grass: #2ed573; 
+      --iron: #57606f;
+      --panel-bg: #fffbf0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    
+    html, body { 
+      margin: 0; 
+      padding: 0; 
+      min-height: 100%; 
+      font-family: 'MapleStory', 'Comic Sans MS', system-ui, sans-serif; 
+      background: linear-gradient(135deg, #fbc531 0%, #f7f1e3 50%, #f5cd79 100%); 
+      color: #2f3542; 
+      display: flex; 
+      justify-content: center; 
+      align-items: center; 
+    }
+    
+    .app { width: 100%; max-width: 1140px; padding: 16px; text-align: center; }
+    
+    .dashboard { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center;
+      background: var(--panel-bg); 
+      color: #2f3542; 
+      padding: 16px 24px; 
+      border-radius: 24px; 
+      margin-bottom: 16px; 
+      font-weight: 900; 
+      font-size: 16px; 
+      border: 4px solid #2f3542; 
+      box-shadow: 0 8px 0 #2f3542; 
+    }
+    .score-box span { color: #ff9f43; font-size: 24px; text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff; font-weight: 900; }
+    .stage-badge { background: var(--mario-red); color: white; padding: 6px 14px; border-radius: 12px; font-weight: 900; border: 3px solid #2f3542; box-shadow: 0 4px 0 #2f3542; }
+
+    .canvas-container { position: relative; width: 1100px; height: 560px; margin: 0 auto; border-radius: 32px; overflow: hidden; border: 8px solid #2f3542; box-shadow: 0 24px 50px rgba(47, 53, 66, 0.3); }
+    canvas { display: block; background: var(--sky); }
+
+    .overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; padding: 20px; }
+    
+    #startOverlay { background: linear-gradient(to bottom, #70a1ff, #1e90ff); }
+    .title-box { background: rgba(255, 251, 240, 0.95); padding: 35px; border-radius: 32px; border: 5px dashed #ff9f43; text-align: center; color: #2f3542; box-shadow: 0 12px 0 rgba(0,0,0,0.15); }
+    .title-box h1 { font-size: 48px; margin: 0 0 12px; text-shadow: 3px 3px 0 #ffaf40; color: var(--mario-red); letter-spacing: -1px; font-weight: 900; }
+    .title-box p { font-size: 18px; font-weight: 800; color: #57606f; margin-bottom: 24px; }
+    
+    .btn-big { background: #ff4757; color: white; font-size: 24px; font-weight: 900; padding: 16px 48px; border-radius: 20px; border: 4px solid #2f3542; border-bottom: 8px solid #2f3542; cursor: pointer; transition: transform 0.1s; position: relative; z-index: 20; }
+    .btn-big:hover { transform: scale(1.05); }
+    .btn-big:active { transform: translateY(4px); border-bottom-width: 4px; }
+    .intro-hint { margin-top: 16px; font-size: 14px; color: #57606f; font-weight: bold; }
+
+    #quizOverlay { background: rgba(47, 53, 66, 0.85); display: none; }
+    
+    .quiz-box { 
+      background: #fffbf0; 
+      padding: 16px 24px; 
+      border-radius: 32px; 
+      width: 100%; 
+      max-width: 720px; 
+      border: 5px solid #ff9f43; 
+      color: #2f3542; 
+      box-shadow: 0 12px 0 #2f3542; 
+      position: relative; 
+      z-index: 20; 
+    }
+    .quiz-q { font-size: 17px; font-weight: 900; margin-bottom: 10px; color: #2f3542; line-height: 1.5; background: #ffeaa7; padding: 10px 14px; border-radius: 16px; text-align: left; border: 3px solid #2f3542; }
+    .instrument-picture-window { width: 100%; height: 120px; background: #fff; border: 4px solid #ced6e0; border-radius: 20px; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 4px 8px rgba(0,0,0,0.05); }
+    .choices-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    
+    .choice-btn { background: #fff; border: 3px solid #2f3542; padding: 10px; border-radius: 16px; font-size: 15px; font-weight: 800; color: #2f3542; border-bottom: 6px solid #2f3542; cursor: pointer; transition: all 0.1s; }
+    .choice-btn:hover { background: #ff7f50; color: white; }
+    .choice-btn:active { transform: translateY(3px); border-bottom-width: 3px; }
+    
+    .hint-btn { background: #10ac84; color: white; font-size: 13px; font-weight: 800; padding: 6px 16px; border-radius: 12px; margin-top: 2px; display: inline-block; cursor: pointer; border: 3px solid #2f3542; box-shadow: 0 3px 0 #2f3542; }
+    .hint-text-box { background: #fffae6; border: 3px dashed #ff9f43; padding: 10px 14px; border-radius: 14px; margin-top: 8px; font-size: 14px; color: #d35400; font-weight: 700; display: none; text-align: left; }
+
+    #roundClearOverlay { background: rgba(47, 53, 66, 0.95); display: none; }
+    .clear-box h2 { font-size: 42px; color: #facc15; margin: 0 0 12px; text-shadow: 3px 3px 0 #2f3542; font-weight: 900; }
+    .clear-box p { font-size: 18px; font-weight: 700; margin-bottom: 28px; color: #f1f2f6; }
+    .split-buttons { display: flex; gap: 16px; justify-content: center; }
+    .btn-next { background: #2ed573; color: white; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 16px; border: 3px solid #2f3542; border-bottom: 6px solid #2f3542; cursor: pointer; }
+    .btn-quit { background: #747d8c; color: white; padding: 14px 32px; font-size: 18px; font-weight: 800; border-radius: 16px; border: 3px solid #2f3542; border-bottom: 6px solid #2f3542; cursor: pointer; }
+
+    #gameClearOverlay { background: linear-gradient(to bottom, #2ed573, #1fa855); display: none; }
+
+    .controls-guide { margin-top: 16px; font-size: 15px; color: #57606f; font-weight: 800; background: rgba(255,255,255,0.6); padding: 8px 16px; border-radius: 30px; display: inline-block; border: 2px solid rgba(0,0,0,0.05); }
+    .controls-guide kbd { background: #2f3542; color: white; padding: 3px 8px; border-radius: 6px; box-shadow: 0 3px 0 #000; font-family: monospace; margin: 0 2px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="dashboard">
+      <div class="score-box">COIN SCORE: <span id="scoreText">0</span>점</div>
+      <div><span id="stageBadge" class="stage-badge">대기 마당</span></div>
+      <div>국악 대합주단 단원: <span id="bgmStatus" style="color:#ff9f43">기본 장단</span></div>
+    </div>
+
+    <div class="canvas-container">
+      <div class="overlay" id="startOverlay">
+        <div class="title-box">
+          <h1>SUPER KUKAK MARIO</h1>
+          <p>~ 2022 개정 음악과 성취기준 반영 국악 융합 모험 ~ 🌟</p>
+          <button class="btn-big" onclick="startGame()">MARIO START 🎬</button>
+          <div class="intro-hint">💡 스타트 버튼을 클릭하면 흥겨운 국악 모험이 시작됩니다!</div>
+        </div>
+      </div>
+
+      <div class="overlay" id="quizOverlay">
+        <div class="quiz-box">
+          <div class="quiz-q" id="quizQuestionText">❓ 문제를 읽고 알맞은 정답을 고르세요!</div>
+          <div class="instrument-picture-window" id="pictureWindow">
+            <canvas id="photoCanvas" width="240" height="130"></canvas>
+          </div>
+          <div class="choices-grid" id="quizChoices"></div>
+          <button class="hint-btn" onclick="revealHint()">💡 명창의 한마디 (힌트 보기)</button>
+          <div class="hint-text-box" id="hintTextBox"></div>
+        </div>
+      </div>
+
+      <div class="overlay" id="roundClearOverlay">
+        <div class="clear-box">
+          <h2 id="roundClearTitle">STAGE CLEAR! 🌟</h2>
+          <p>전통 가락들을 멋지게 구출하고 있습니다! 대합주 소리가 점차 누적되어 울립니다!</p>
+          <div class="split-buttons">
+            <button class="btn-next" onclick="loadNextRound()">NEXT STAGE ➡️</button>
+            <button class="btn-quit" onclick="terminateGame()">GAME OVER 🧼</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay" id="gameClearOverlay">
+        <div class="title-box">
+          <h2>THANK YOU MARIO! 🎊</h2>
+          <p style="font-size: 18px; margin-bottom: 30px; color:#2f3542;">모든 악기와 국악 상식 수수께끼를 풀어 영광스러운 대합주를 완성했습니다!</p>
+          <button class="btn-big" style="background:#fff; color:#2ed573; border-bottom:6px solid #cbd5e1;" onclick="resetToTitle()">TITLE MENU 🔄</button>
+        </div>
+      </div>
+
+      <canvas id="gameCanvas" width="1100" height="560"></canvas>
+    </div>
+
+    <div class="controls-guide">
+      조작 방법: 방향키 <kbd>←</kbd> <kbd>→</kbd> 로 좌우 이동 / <kbd>Spacebar (스페이스바)</kbd> 로 점프 구동!
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const photoCanvas = document.getElementById('photoCanvas');
+    const pCtx = photoCanvas.getContext('2d');
+
+    const CANVAS_W = 1100;
+    const CANVAS_H = 560;
+    const GROUND_Y = 490; 
+
+    let currentRound = 1;
+    let score = 0;
+
+    // ✅ [수정 1] currentQuiz 명시적 선언 (암묵적 전역변수 버그 제거)
+    let currentQuiz = null;
+    
+    let globalUnlockedInstruments = {
+      "장구": false, "가야금": false, "꽹과리": false, "북": false,   
+      "징": false, "해금": false, "대금": false, "단소": false
+    };
+
+    // ✅ [수정 2] 폴더에 있는 janggu_base.mp3를 "기본장단" 키로 추가.
+    //            꽹과리(kkwaenggwari)와 징(jing)도 이미 Audio 객체가 있었으나
+    //            verifyQuizAnswer에서 type === "photo" 조건 시에만 playInstrumentFileSound를 호출하므로
+    //            징 퀴즈가 없는 현재 구조에서는 실질적으로 장구·가야금·꽹과리·북·대금 5종이 주로 재생됩니다.
+    const realInstrumentSounds = {
+      "장구":     new Audio("audio/janggu.mp3"),
+      "가야금":   new Audio("audio/gayageum.mp3"),
+      "꽹과리":   new Audio("audio/kkwaenggwari.mp3"),
+      "북":       new Audio("audio/buk.mp3"),
+      "징":       new Audio("audio/jing.mp3"),
+      "해금":     new Audio("audio/haegeum.mp3"),
+      "대금":     new Audio("audio/daegeum.mp3"),
+      "단소":     new Audio("audio/danso.mp3"),
+      "기본장단": new Audio("audio/janggu_base.mp3")  // ✅ janggu_base.mp3 활용
+    };
+
+    for (let key in realInstrumentSounds) {
+      realInstrumentSounds[key].preload = "auto";
+    }
+
+    let isQuizTime = false;
+    let isRoundIntermission = false;
+    let gameStarted = false; 
+    const activeKeys = {};
+
+    let cameraX = 0;
+    const worldWidth = 2800; 
+    const mario = { x: 100, y: 200, width: 32, height: 44, speed: 4.5, gravity: 0.55, velocity: 0, jumpPower: -14, isGrounded: false };
+
+    let grounds = [];
+    let platforms = [];
+    let quizBlocks = [];
+    let pipes = [];
+    let usedQuizIds = [];
+
+    function getRandomQuiz(start, end) {
+      const available = [];
+      for (let i = start; i <= end; i++) {
+        if (!usedQuizIds.includes(i)) available.push(i);
+      }
+      if (available.length === 0) {
+        return Math.floor(Math.random() * (end - start + 1)) + start;
+      }
+      const picked = available[Math.floor(Math.random() * available.length)];
+      usedQuizIds.push(picked);
+      return picked;
+    }
+
+    // ✅ [수정 3] 퀴즈 뱅크 인덱스 정리:
+    //   - 인덱스 0~9  → Round 1 (10개)
+    //   - 인덱스 10~18 → Round 2 (9개)  ← 원본의 인덱스 19는 존재하지 않아 undefined 버그 유발
+    const quizMasterBank = [
+      // ── Round 1: 0~9 ──
+      { id: "장구",   type: "photo", name: "장구",   choices: ["장구", "거문고", "피리", "대금"],        q:"[보너스] 양손에 채를 쥐고 잘록한 허리 모양의 통 양면 가죽을 두드려 치는 이 타악기의 이름은 무엇일까요?",            hint: "양손을 동시에 치는 구음은 '덩'이며, 왼손은 궁편, 오른손은 채편을 연주합니다." },
+      { id: "가야금", type: "photo", name: "가야금", choices: ["해금", "가야금", "태평소", "징"],        q:"오동나무 울림판 위에 명주실로 만든 12개의 줄을 얹고, 오른손 손가락으로 줄을 뜯거나 튕겨 맑은 소리를 내는 현악기는?", hint: "기러기발 모양의 '안족'을 조절하여 음높이를 맞춥니다." },
+      { id: "상식1",  type: "text",  name: "오른쪽 위에서 아래로", choices: ["왼쪽에서 오른쪽으로", "오른쪽 위에서 아래로", "아래에서 위로", "가운데에서 바깥으로"], q:"우물정(井)자 모양의 칸으로 이루어진 우리나라 최초의 악보인 '정간보'를 읽는 올바른 순서는 어느 방향일까요?", hint: "한문 책을 읽는 전통 방식과 똑같이 위에서 아래로, 그리고 오른쪽 줄에서 왼쪽 줄 순서로 읽습니다." },
+      { id: "상식2",  type: "text",  name: "추임새", choices: ["추임새", "시김새", "농현", "한배"],      q:"민요나 판소리 공연 도중 소리꾼의 흥을 돋우기 위해 고수나 관객이 외치는 '얼씨구!', '좋다!' 같은 소리를 무엇이라고 부를까요?", hint: "노래 가사 마디 사이에 자연스럽게 추격하듯 소리를 넣어 무대와 관객의 소통을 돕습니다." },
+      { id: "상식3",  type: "text",  name: "토리",   choices: ["토리", "장단", "구음", "시김새"],        q:"각 지방 민요의 노래 특징과 사투리 같은 지역 고유의 음악적 조나 색깔을 뜻하는 단어는 무엇일까요?",           hint: "지역의 특성에 따라 음을 잘게 떨거나 급하게 꺾는 독특한 특징들이 구별됩니다." },
+      { id: "상식4",  type: "text",  name: "메고 받는 소리", choices: ["메고 받는 소리", "독창 소리", "돌림 노래 소리", "합창 소리"], q:"전래동요 '강강술래'나 '옹헤야'처럼 한 사람이 가사를 바꾸어 앞부분을 선창하면, 여러 사람이 일정한 가사로 뒷부분을 대답하듯 부르는 가창 형식은?", hint: "앞 소리를 던지면 뒷 소리로 받아치는 국악의 소통형 구조입니다." },
+      { id: "상식5",  type: "text",  name: "덩 덕 쿵 덕", choices: ["덩 덕 쿵 덕", "덩-- 기덕 쿵 덕", "덩 덩 덩 덕 쿵", "쿵덕쿵덕"], q:"초등 음악에서 가장 많이 등장하는 대표적인 4박 장단인 '자진모리장단'의 기본 구음꼴은 무엇일까요?", hint: "신나고 경쾌하게 몰아치는 분위기에서 자주 연주되는 기본 리듬형입니다." },
+      { id: "상식6",  type: "text",  name: "시김새", choices: ["시김새", "말붙임새", "장단꼴", "토리"],  q:"국악 민요나 판소리를 부를 때 노래의 멋을 살리기 위해 음을 부르르 떨거나, 위에서 아래로 꺾거나, 밀어 올리는 등의 전통 표현 기법을 뜻하는 말은?", hint: "소리를 그냥 평평하게 내지 않고 꺾거나 흔들어 맛깔스럽게 꾸며주는 장식 기법입니다." },
+      { id: "상식7",  type: "text",  name: "고수",   choices: ["소리꾼", "고수", "창자", "관객"],        q:"판소리 공연에서 소리꾼 옆에 앉아 북을 치며 장단을 맞추고 추임새를 넣어 무대를 함께 이끄는 장단 악사를 무엇이라 할까요?", hint: "'일고수 이명창'이라는 격언이 있을 정도로 소리판에서 핵심적인 역할을 수행합니다." },
+      { id: "상식8",  type: "text",  name: "거문고", choices: ["가야금", "거문고", "비파", "아쟁"],      q:"고구려의 왕산악이 창안한 현악기로, 6개의 명주실 줄을 대나무 막대기인 '술대'로 힘차게 내리치거나 뜯어서 묵직하고 장중한 소리를 자아내는 악기는?", hint: "선비들이 즐겨 연주하였으며, 짚는 줄 뒤쪽에 괘라는 단단한 나무 받침이 고정되어 있습니다." },
+
+      // ── Round 2: 10~18 ──
+      { id: "꽹과리", type: "photo", name: "꽹과리", choices: ["북", "편경", "단소", "꽹과리"],          q:"사물악기 중 하나로, 놋쇠로 만들어 쇠채로 치며 가장 높고 빠른 소리로 풍물놀이 대형을 지휘하는 음악적 리더 악기는?", hint: "상쇠가 담당하며 쨍쨍 소리가 나며 전체 연주자들의 속도와 박자 신호를 주도합니다." },
+      { id: "북",     type: "photo", name: "북",     choices: ["북", "양금", "향피리", "징"],            q:"[보너스] 통나무통 양면에 가죽을 가로로 대고 가죽면을 둥둥 쳐서 깊고 웅장한 박을 짚어주는 이 타악기의 이름은?", hint: "판소리 반주 악기로 가장 흔히 사용되며 몸통 주위에 둥근 못 모양의 금속 징이 박혀 있습니다." },
+      { id: "상식9",  type: "text",  name: "세마치장단", choices: ["자진모리장단", "굿거리장단", "세마치장단", "휘모리장단"], q:"민요 '아리랑'이나 '도라지타령'을 부를 때 주로 맞추어 치는, '덩--기덕쿵덕' 구음의 다소 빠른 세 박자 계열 장단 이름은?", hint: "국악의 대표적인 3박 구조 장단으로 흥겹고 경쾌하게 걸어가는 느낌의 한배를 자아냅니다." },
+      { id: "상식10", type: "text",  name: "농현",   choices: ["농현", "시김새", "지공", "안족"],        q:"가야금이나 거문고 등의 전통 현악기 연주 시, 왼손으로 줄을 짚고 아래위로 흔들거나 부드럽게 눌러 소리를 부르르 떨게 하는 국악 고유 주법은?", hint: "음의 꼬리에 맛깔스러운 여운을 주어 가락의 풍성한 손맛과 감성을 표현합니다." },
+      { id: "대금",   type: "photo", name: "대금",   choices: ["대금", "단소", "가야금", "나발"],        q:"대나무 관에 '청'이라는 갈대 막이 붙어 있어 거칠고도 신비롭고 맑은 소리를 내며, 가로로 비껴 들고 부는 커다란 전통 관악기는 무엇일까요?", hint: "취구에 입술을 대고 부는 전통 관악기 중 가장 음역이 넓고 우렁찬 독특한 떨림이 특징입니다." },
+      { id: "상식11", type: "text",  name: "야외에서 서서 연주한다", choices: ["방석에 앉아서 연주한다", "야외에서 서서 연주한다", "무대 위 의자에 앉는다", "지휘자가 앞에 서있다"], q:"전통 음악인 '풍물놀이'가 실내 무대용 앉은반 형태로 연주하는 '사물놀이'와 구분되는 가장 커다란 동작 특징은 무엇일까요?", hint: "마을 넓은 마당 야외에서 상모를 돌리고 춤을 추며 단체로 행진하는 대동 축제 예능입니다." },
+      { id: "상식12", type: "text",  name: "휘모리장단", choices: ["휘모리장단", "중모리장단", "진양조장단", "굿거리장단"], q:"국악 장단 중 빠르기가 '가장 빠르며', 극적 상황이 매우 급박해지거나 농악 축제의 마지막 최고조 단계에서 폭풍처럼 몰아치며 치는 장단는?", hint: "말이 전속력으로 질주하듯 다다다닥 숨 가쁘고 빠르게 가락을 몰아칩니다." },
+      { id: "상식13", type: "text",  name: "피리",   choices: ["피리", "대금", "단소", "나각"],          q:"대나무 대관에 겹겹이 깎은 대나무 리드(서)를 꽂아 세로로 불며, 국악 관현악 합주에서 주된 선율 흐름을 단단하게 주도하는 관악기는?", hint: "크기는 작지만 아주 다부지고 우렁찬 음색을 내어 합주단의 중심 음정을 강력하게 이끕니다." },
+      { id: "상식14", type: "text",  name: "삼현육각", choices: ["사물놀이", "삼현육각", "종묘제례악", "풍물패"], q:"향피리 2개, 대금 1개, 해금 1개, 장구 1개, 북 1개로 이루어진 조선 시대 기본 악기 편성 방식을 뜻하는 단어는?", hint: "김홍도의 풍속화 무동 그림에 나오는 악기 배치 조합과 똑같습니다." },
+      { id: "상식15", type: "text",  name: "한배",   choices: ["한배", "음정", "토리", "구음"],          q:"국악 장단의 빠르고 느린 정도나 호흡의 길이를 일컫는 전통 음악 고유 용어는 무엇일까요?",               hint: "'한배가 빠르다', '한배가 느리다'라는 표현으로 템포의 속도 변화를 설명합니다." }
+    ];
+
+    let audioCtx = null;
+    let bgmTimer = null;
+    let currentBgmBeat = 0;
+    let nextTickTime = 0.0;
+    let baseBpm = 100;
+
+    window.addEventListener('keydown', e => {
+      activeKeys[e.key] = true;
+      if (e.key === ' ' || e.code === 'Space') e.preventDefault();
+    });
+    window.addEventListener('keyup', e => { activeKeys[e.key] = false; });
+
+    function enableGlobalAudio() {
+      if (!audioCtx) initAudioEngine();
+    }
+
+    window.addEventListener('click', () => {
+      enableGlobalAudio();
+    });
+
+    function buildRoundMap(round) {
+      mario.x = 100;
+      mario.y = 200;
+      mario.velocity = 0;
+      mario.isGrounded = false;
+      cameraX = 0;
+      for (let k in activeKeys) activeKeys[k] = false;
+
+      if (round === 1) {
+        usedQuizIds=[];
+        const r1=[getRandomQuiz(0,9),getRandomQuiz(0,9),getRandomQuiz(0,9),getRandomQuiz(0,9)];
+        document.getElementById('stageBadge').textContent = "WORLD 1 : 자진모리 마당";
+        grounds = [
+          { x: 0,    y: GROUND_Y, width: 1100, height: 70 },
+          { x: 1250, y: GROUND_Y, width: worldWidth - 1250, height: 70 }
+        ];
+        pipes = [ { x: 520, y: GROUND_Y - 80, width: 54, height: 80 } ];
+        platforms = [
+          { x: 320, y: 360, width: 120, height: 22 },
+          { x: 700, y: 300, width: 100, height: 22 },
+          { x: 1500, y: 350, width: 160, height: 22 }
+        ];
+        quizBlocks = [
+          { x: 360, y: 230, width: 40, height: 40, active: true, poolIndex: r1[0] },
+          { x: 730, y: 180, width: 40, height: 40, active: true, poolIndex: r1[1] },
+          { x: 1560, y: 210, width: 40, height: 40, active: true, poolIndex: r1[2] },
+          { x: 1900, y: 220, width: 40, height: 40, active: true, poolIndex: r1[3] }
+        ];
+      } else if (round === 2) {
+        // ✅ [수정 4] 범위를 10~18로 수정 (원본의 10~19는 19번 인덱스가 없어 undefined 반환)
+        const r2=[getRandomQuiz(10,18),getRandomQuiz(10,18),getRandomQuiz(10,18),getRandomQuiz(10,18),getRandomQuiz(10,18)];
+        document.getElementById('stageBadge').textContent = "WORLD 2 : 세마치 고개";
+        grounds = [
+          { x: 0,    y: GROUND_Y, width: 800,  height: 70 },
+          { x: 960,  y: GROUND_Y, width: 650,  height: 70 },
+          { x: 1750, y: GROUND_Y, width: worldWidth - 1750, height: 70 }
+        ];
+        pipes = [
+          { x: 400,  y: GROUND_Y - 100, width: 54, height: 100 },
+          { x: 1200, y: GROUND_Y - 80,  width: 54, height: 80  }
+        ];
+        platforms = [
+          { x: 200,  y: 340, width: 80,  height: 22 },
+          { x: 600,  y: 290, width: 120, height: 22 },
+          { x: 1020, y: 360, width: 100, height: 22 },
+          { x: 1400, y: 280, width: 80,  height: 22 },
+          { x: 1900, y: 340, width: 140, height: 22 }
+        ];
+        quizBlocks = [
+          { x: 220,  y: 220, width: 40, height: 40, active: true, poolIndex: r2[0] },
+          { x: 640,  y: 160, width: 40, height: 40, active: true, poolIndex: r2[1] },
+          { x: 1050, y: 230, width: 40, height: 40, active: true, poolIndex: r2[2] },
+          { x: 1420, y: 150, width: 40, height: 40, active: true, poolIndex: r2[3] },
+          { x: 1950, y: 200, width: 40, height: 40, active: true, poolIndex: r2[4] }
+        ];
+      }
+      updateBgmStatusBillboard();
+    }
+
+    function startGame() {
+      const barrier = document.getElementById('audioEnabler');
+      if (barrier) barrier.style.display = 'none';
+      
+      if (!audioCtx) {
+        initAudioEngine();
+      } else if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      
+      document.getElementById('startOverlay').style.display = 'none';
+      currentRound = 1; score = 0;
+      document.getElementById('scoreText').textContent = score;
+      for(let k in globalUnlockedInstruments) globalUnlockedInstruments[k] = false;
+      
+      buildRoundMap(currentRound);
+      gameStarted = true;
+    }
+
+    function initAudioEngine() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      nextTickTime = audioCtx.currentTime + 0.05;
+      bgmScheduler();
+    }
+
+    function update() {
+      if (!gameStarted || isQuizTime || isRoundIntermission) return;
+
+      if (activeKeys['ArrowLeft']) {
+        mario.x -= mario.speed; if (mario.x < 0) mario.x = 0;
+      }
+      if (activeKeys['ArrowRight']) {
+        mario.x += mario.speed;
+        if (mario.x >= worldWidth - 100) {
+          triggerRoundClear(); return;
+        }
+      }
+      if (activeKeys[' '] || activeKeys['Spacebar']) {
+        if (mario.isGrounded) {
+          mario.velocity = mario.jumpPower; mario.isGrounded = false;
+          // ✅ [수정 5] audioCtx null 체크 추가
+          if (audioCtx) playSynthInstrumentTone("기본장단", 240, 0.06, audioCtx.currentTime);
+        }
+      }
+
+      mario.velocity += mario.gravity;
+      mario.y += mario.velocity;
+      mario.isGrounded = false;
+
+      grounds.forEach(g => {
+        if (mario.x + mario.width > g.x && mario.x < g.x + g.width) {
+          if (mario.y + mario.height >= g.y && mario.y + mario.height - mario.velocity <= g.y + 12) {
+            mario.y = g.y - mario.height; mario.velocity = 0; mario.isGrounded = true;
+          }
+        }
+      });
+
+      pipes.forEach(p => {
+        if (mario.x + mario.width > p.x && mario.x < p.x + p.width) {
+          if (mario.y + mario.height >= p.y && mario.y + mario.height - mario.velocity <= p.y + 12 && mario.velocity >= 0) {
+            mario.y = p.y - mario.height; mario.velocity = 0; mario.isGrounded = true;
+          } else {
+            if (mario.x + mario.width - mario.speed <= p.x + 3) mario.x = p.x - mario.width;
+            else if (mario.x >= p.x + p.width - mario.speed - 3) mario.x = p.x + p.width;
+          }
+        }
+      });
+
+      platforms.forEach(p => {
+        if (mario.x + mario.width > p.x && mario.x < p.x + p.width) {
+          if (mario.y + mario.height >= p.y && mario.y + mario.height - mario.velocity <= p.y + 8 && mario.velocity >= 0) {
+            mario.y = p.y - mario.height; mario.velocity = 0; mario.isGrounded = true;
+          }
+        }
+      });
+
+      quizBlocks.forEach(b => {
+        if (b.active && mario.x + mario.width > b.x && mario.x < b.x + b.width) {
+          if (mario.y <= b.y + b.height + 15 && mario.y + mario.height > b.y && mario.velocity <= 0) {
+            mario.y = b.y + b.height + 6;
+            mario.velocity = 1.5;
+            b.active = false;
+            launchQuizWindow(b.poolIndex);
+          }
+        }
+      });
+
+      if (mario.y > CANVAS_H + 60) {
+        mario.x = 100; mario.y = 200; mario.velocity = 0;
+        if (audioCtx) playSynthInstrumentTone("북", 90, 0.3, audioCtx.currentTime);
+      }
+
+      cameraX = mario.x - CANVAS_W / 2;
+      if (cameraX < 0) cameraX = 0;
+      if (cameraX > worldWidth - CANVAS_W) cameraX = worldWidth - CANVAS_W;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+      if(!gameStarted) return;
+
+      if(currentRound === 1) ctx.fillStyle = "#70a1ff"; 
+      else ctx.fillStyle = "#ff7f50"; 
+      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      ctx.save(); ctx.translate(-cameraX, 0);
+
+      [200, 600, 1000, 1400, 1800, 2200, 2600].forEach((hx, idx) => {
+        ctx.fillStyle = (idx % 2 === 0) ? "rgba(46, 213, 115, 0.25)" : "rgba(112, 161, 255, 0.3)";
+        ctx.beginPath();
+        ctx.arc(hx, GROUND_Y, 260, Math.PI, 0);
+        ctx.fill();
+      });
+
+      [150, 450, 750, 1150, 1550, 1950, 2350, 2650].forEach(cx => {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.beginPath();
+        ctx.arc(cx, 110, 22, 0, Math.PI * 2);
+        ctx.arc(cx + 25, 95, 30, 0, Math.PI * 2);
+        ctx.arc(cx + 55, 110, 22, 0, Math.PI * 2);
+        ctx.arc(cx + 28, 115, 20, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      grounds.forEach(g => {
+        ctx.fillStyle = "#ffa502"; ctx.fillRect(g.x, g.y, g.width, g.height);
+        ctx.fillStyle = "#2ed573"; ctx.fillRect(g.x, g.y, g.width, 16);
+        ctx.fillStyle = "#26af5f";
+        for (let tx = g.x; tx < g.x + g.width; tx += 40) {
+          ctx.fillRect(tx + 10, g.y + 16, 6, 8);
+        }
+        ctx.strokeStyle = "#d48200"; ctx.lineWidth = 2;
+        for(let tx = g.x; tx < g.x + g.width; tx += 32) ctx.strokeRect(tx, g.y+16, 32, 46);
+      });
+
+      pipes.forEach(p => {
+        ctx.fillStyle = "#2ed573"; ctx.fillRect(p.x, p.y, p.width, p.height);
+        ctx.fillStyle = "#7bed9f"; ctx.fillRect(p.x + 4, p.y, 8, p.height);
+        ctx.fillRect(p.x + p.width - 8, p.y, 6, p.height);
+        ctx.fillStyle = "#2ed573"; ctx.fillRect(p.x - 4, p.y, p.width + 8, 24);
+        ctx.strokeStyle = "#2f3542"; ctx.lineWidth = 4;
+        ctx.strokeRect(p.x, p.y, p.width, p.height);
+        ctx.strokeRect(p.x - 4, p.y, p.width + 8, 24);
+      });
+
+      platforms.forEach(p => {
+        ctx.fillStyle = "#ff6b81"; ctx.fillRect(p.x, p.y, p.width, p.height);
+        ctx.strokeStyle = "#2f3542"; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.width, p.height);
+        ctx.fillStyle = "#400010";
+        for(let bx = p.x + 16; bx < p.x + p.width; bx += 32) ctx.fillRect(bx, p.y, 4, p.height);
+      });
+
+      quizBlocks.forEach(b => {
+        if (b.active) {
+          ctx.fillStyle = "#ffa502"; ctx.fillRect(b.x, b.y, b.width, b.height);
+          ctx.strokeStyle = "#2f3542"; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.width, b.height);
+          ctx.fillStyle = "#fff"; ctx.font = "bold 26px 'Comic Sans MS', sans-serif";
+          ctx.fillText("?", b.x + 14, b.y + 29);
+        } else {
+          ctx.fillStyle = "#a4b0be"; ctx.fillRect(b.x, b.y, b.width, b.height);
+          ctx.strokeStyle = "#2f3542"; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.width, b.height);
+        }
+      });
+
+      ctx.fillStyle = "#747d8c"; ctx.fillRect(worldWidth - 140, GROUND_Y - 180, 100, 180);
+      ctx.strokeStyle = "#2f3542"; ctx.lineWidth = 4; ctx.strokeRect(worldWidth - 140, GROUND_Y - 180, 100, 180);
+      ctx.fillStyle = "#57606f"; ctx.fillRect(worldWidth - 150, GROUND_Y - 200, 120, 20);
+      ctx.strokeRect(worldWidth - 150, GROUND_Y - 200, 120, 20);
+      
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(worldWidth - 94, GROUND_Y - 360, 8, 180); 
+      ctx.fillStyle = "#ff4757"; ctx.beginPath();
+      ctx.moveTo(worldWidth - 86, GROUND_Y - 360);
+      ctx.lineTo(worldWidth - 16, GROUND_Y - 330);
+      ctx.lineTo(worldWidth - 86, GROUND_Y - 300);
+      ctx.fill();
+      ctx.strokeStyle = "#2f3542"; ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ff4757"; ctx.fillRect(mario.x, mario.y, mario.width, mario.height); 
+      ctx.fillStyle = "#2f3542"; ctx.fillRect(mario.x, mario.y + 22, mario.width, 16); 
+      ctx.fillStyle = "#ff4757"; ctx.fillRect(mario.x + 4, mario.y + 22, 6, 10); 
+      ctx.fillStyle = "#ff4757"; ctx.fillRect(mario.x + 22, mario.y + 22, 6, 10); 
+      ctx.fillStyle = "#eccc68"; ctx.fillRect(mario.x + 6, mario.y + 28, 5, 5); ctx.fillRect(mario.x + 21, mario.y + 28, 5, 5); 
+      ctx.fillStyle = "#ffdb99"; ctx.fillRect(mario.x + 24, mario.y + 6, 8, 12); 
+      ctx.fillStyle = "#ff4757"; ctx.fillRect(mario.x - 4, mario.y, mario.width + 4, 6); 
+
+      ctx.restore();
+    }
+
+    function launchQuizWindow(poolIndex) {
+      isQuizTime = true;
+      currentQuiz = quizMasterBank[poolIndex];
+      document.getElementById('hintTextBox').style.display = 'none';
+      document.getElementById('quizQuestionText').textContent = `❓ ${currentQuiz.q}`;
+      if (currentQuiz.type === "text") {
+        pCtx.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
+        pCtx.fillStyle = "#ff7f50"; pCtx.fillRect(10, 10, 220, 110);
+        pCtx.fillStyle = "#fff"; pCtx.font = "bold 16px system-ui";
+        pCtx.fillText("전통 국악 상식 퀴즈", 50, 65);
+      } else {
+        drawInstrumentPhotoGraphic(currentQuiz.id);
+      }
+      const choicesBox = document.getElementById('quizChoices');
+      const shuffled = [...currentQuiz.choices].sort(() => 0.5 - Math.random());
+      choicesBox.innerHTML = shuffled.map(ch => `<button class="choice-btn" onclick="verifyQuizAnswer('${ch}')">${ch}</button>`).join('');
+      document.getElementById('quizOverlay').style.display = 'flex';
+    }
+
+    function revealHint() {
+      const hintBox = document.getElementById('hintTextBox');
+      hintBox.textContent = `📢 명창의 한마디: ${currentQuiz.hint}`;
+      hintBox.style.display = 'block';
+    }
+
+    function verifyQuizAnswer(chosen) {
+      document.getElementById('quizOverlay').style.display = 'none';
+      isQuizTime = false;
+      if (chosen === currentQuiz.name) {
+        score += 5;
+        if (currentQuiz.type === "photo") {
+          globalUnlockedInstruments[currentQuiz.id] = true;
+          // ✅ [수정 6] audioCtx가 없거나 suspended 상태일 때 먼저 초기화/재개 후 파일 오디오 재생
+          if (!audioCtx) initAudioEngine();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          playInstrumentFileSound(currentQuiz.id);
+        } else {
+          if (audioCtx) playSynthInstrumentTone("꽹과리", 880, 0.15, audioCtx.currentTime);
+        }
+        document.getElementById('scoreText').textContent = score;
+        alert("🎉 명창 장단 복원 성공! 전통 악기 소리가 대합주단에 영구 추가됩니다! (+5점)");
+      } else {
+        alert(`😭 아쉽습니다! 정답은 [${currentQuiz.name}] 입니다.`);
+        if (audioCtx) playSynthInstrumentTone("기본장단", 130, 0.4, audioCtx.currentTime);
+      }
+      updateBgmStatusBillboard();
+    }
+
+    // ✅ [수정 7] playInstrumentFileSound: 재생 실패 시 audioCtx null 체크 + 악기별 백업 주파수 맵 사용
+    function playInstrumentFileSound(type) {
+      const targetAudio = realInstrumentSounds[type];
+      if (targetAudio) {
+        targetAudio.currentTime = 0;
+        targetAudio.play().catch(e => {
+          console.log(type + " 음원 연동 실패 -> 합성음 백업 구동:", e);
+          if (audioCtx) {
+            const fallbackFreqMap = {
+              "장구": 340, "가야금": 392, "꽹과리": 880, "북": 90,
+              "징": 80, "해금": 440, "대금": 587, "단소": 659
+            };
+            const freq = fallbackFreqMap[type] || 440;
+            playSynthInstrumentTone(type, freq, 0.3, audioCtx.currentTime);
+          }
+        });
+      } else {
+        console.warn("음원 객체를 찾을 수 없음:", type);
+      }
+    }
+
+    function updateBgmStatusBillboard() {
+      const activeList = Object.keys(globalUnlockedInstruments).filter(k => globalUnlockedInstruments[k] === true);
+      const billboard = document.getElementById('bgmStatus');
+      if(activeList.length === 0) billboard.textContent = "기본 장단";
+      else billboard.textContent = `기본 장단 + [${activeList.join(", ")}] 대합주 중! 🎼`;
+    }
+
+    function triggerRoundClear() {
+      isRoundIntermission = true;
+      for (let k in activeKeys) activeKeys[k] = false;
+      if (audioCtx) playSynthInstrumentTone("대금", 523, 0.4, audioCtx.currentTime);
+
+      if (currentRound >= 2) {
+        document.getElementById('gameClearOverlay').style.display = 'flex';
+      } else {
+        const title = document.getElementById('roundClearTitle');
+        title.textContent = `🎉 STAGE ${currentRound} CLEAR!`;
+        document.getElementById('roundClearOverlay').style.display = 'flex';
+      }
+    }
+
+    function loadNextRound() {
+      document.getElementById('roundClearOverlay').style.display = 'none';
+      isRoundIntermission = false;
+      currentRound++;
+      buildRoundMap(currentRound);
+      if (audioCtx) {
+        nextTickTime = audioCtx.currentTime + 0.05;
+      }
+    }
+
+    function terminateGame() {
+      document.getElementById('roundClearOverlay').style.display = 'none';
+      resetToTitle();
+    }
+
+    function resetToTitle() {
+      gameStarted = false; isRoundIntermission = false; isQuizTime = false;
+      document.getElementById('gameClearOverlay').style.display = 'none';
+      document.getElementById('startOverlay').style.display = 'flex';
+      document.getElementById('stageBadge').textContent = "대기 마당";
+    }
+
+    function drawInstrumentPhotoGraphic(id) {
+      pCtx.clearRect(0, 0, photoCanvas.width, photoCanvas.height);
+      pCtx.lineWidth = 4;
+      if (id === "장구") {
+        pCtx.fillStyle = "#b45309"; pCtx.beginPath(); pCtx.arc(70, 65, 32, 0, Math.PI*2); pCtx.arc(170, 65, 32, 0, Math.PI*2); pCtx.fill();
+        pCtx.fillStyle = "#78350f"; pCtx.fillRect(96, 54, 48, 22);
+        pCtx.strokeStyle = "#ff9f43"; pCtx.lineWidth = 2; pCtx.beginPath();
+        pCtx.moveTo(70, 33); pCtx.lineTo(120, 65); pCtx.lineTo(170, 33); pCtx.moveTo(70, 97); pCtx.lineTo(120, 65); pCtx.lineTo(170, 97); pCtx.stroke();
+        pCtx.fillStyle = "#2f3542"; pCtx.fillRect(92, 44, 8, 12); pCtx.fillRect(140, 74, 8, 12);
+      } else if (id === "가야금") {
+        pCtx.fillStyle = "#cd853f"; pCtx.fillRect(15, 55, 210, 22);
+        pCtx.fillStyle = "#8b5a2b"; pCtx.fillRect(15, 52, 12, 28);
+        pCtx.strokeStyle = "#fef08a"; pCtx.lineWidth = 1.5;
+        for (let i = 0; i < 4; i++) { let y = 57 + (i * 5); pCtx.beginPath(); pCtx.moveTo(15, y); pCtx.lineTo(220, y); pCtx.stroke(); }
+        pCtx.strokeStyle = "#2f3542"; pCtx.lineWidth = 2;
+        [50, 90, 130, 170].forEach(ax => { pCtx.beginPath(); pCtx.moveTo(ax, 55); pCtx.lineTo(ax-4, 75); pCtx.moveTo(ax, 55); pCtx.lineTo(ax+4, 75); pCtx.stroke(); });
+      } else if (id === "꽹과리") {
+        pCtx.fillStyle = "#f59e0b"; pCtx.beginPath(); pCtx.arc(120, 65, 40, 0, Math.PI*2); pCtx.fill();
+        pCtx.strokeStyle = "#2f3542"; pCtx.beginPath(); pCtx.arc(120, 65, 34, 0, Math.PI*2); pCtx.stroke();
+        pCtx.strokeStyle = "#ff4757"; pCtx.lineWidth = 4; pCtx.beginPath(); pCtx.arc(120, 25, 8, 0, Math.PI*2); pCtx.stroke();
+      } else if (id === "북") {
+        pCtx.fillStyle = "#f5efe6"; pCtx.beginPath(); pCtx.arc(120, 65, 38, 0, Math.PI*2); pCtx.fill();
+        pCtx.strokeStyle = "#cd853f"; pCtx.lineWidth = 6; pCtx.beginPath(); pCtx.arc(120, 65, 40, 0, Math.PI*2); pCtx.stroke();
+        pCtx.fillStyle = "#2f3542"; for(let a=0; a<Math.PI*2; a+=Math.PI/4) { pCtx.fillRect(120+Math.cos(a)*36-3, 65+Math.sin(a)*36-3, 6, 6); }
+      } else if (id === "징") {
+        pCtx.fillStyle = "#d97706"; pCtx.beginPath(); pCtx.arc(120, 65, 46, 0, Math.PI*2); pCtx.fill();
+        pCtx.strokeStyle = "#2f3542"; pCtx.lineWidth = 2; pCtx.beginPath(); pCtx.arc(120, 65, 42, 0, Math.PI*2); pCtx.stroke();
+        pCtx.strokeStyle = "#1e40af"; pCtx.lineWidth = 3; pCtx.beginPath(); pCtx.moveTo(95, 20); pCtx.lineTo(120, 40); pCtx.lineTo(145, 20); pCtx.stroke();
+      } else if (id === "해금") {
+        pCtx.fillStyle = "#b45309"; pCtx.fillRect(114, 15, 12, 100);
+        pCtx.fillStyle = "#2f3542"; pCtx.beginPath(); pCtx.arc(120, 100, 24, 0, Math.PI*2); pCtx.fill();
+        pCtx.fillStyle = "#d97706"; pCtx.fillRect(100, 25, 20, 10); pCtx.fillRect(100, 40, 20, 10);
+        pCtx.strokeStyle = "#fff"; pCtx.lineWidth = 1; pCtx.beginPath(); pCtx.moveTo(117, 30); pCtx.lineTo(117, 90); pCtx.moveTo(123, 45); pCtx.lineTo(123, 90); pCtx.stroke();
+      } else if (id === "대금") {
+        pCtx.fillStyle = "#a3e635"; pCtx.fillRect(20, 58, 200, 16);
+        pCtx.fillStyle = "#4d7c0f"; pCtx.fillRect(15, 58, 5, 16);
+        pCtx.fillStyle = "#ff4757"; pCtx.fillRect(60, 56, 10, 2);
+        pCtx.fillStyle = "#000"; [100, 120, 140, 160, 180, 200].forEach(hx => { pCtx.beginPath(); pCtx.arc(hx, 66, 4, 0, Math.PI*2); pCtx.fill(); });
+      } else if (id === "단소") {
+        pCtx.fillStyle = "#ca8a04"; pCtx.fillRect(112, 10, 16, 110);
+        pCtx.fillStyle = "#fff"; pCtx.beginPath(); pCtx.arc(120, 10, 6, 0, Math.PI, true); pCtx.fill();
+        pCtx.fillStyle = "#000"; [40, 60, 80, 100].forEach(hy => { pCtx.beginPath(); pCtx.arc(120, hy, 4, 0, Math.PI*2); pCtx.fill(); });
+      }
+    }
+
+    function bgmScheduler() {
+      if(!audioCtx) return;
+      if (!gameStarted) {
+        if (nextTickTime < audioCtx.currentTime + 0.1) {
+          playTitleScreenBgm가락(currentBgmBeat, nextTickTime);
+          nextTickTime += 0.2;
+          currentBgmBeat = (currentBgmBeat + 1) % 6;
+        }
+        bgmTimer = setTimeout(bgmScheduler, 40.0);
+        return;
+      }
+      if (isRoundIntermission) {
+        nextTickTime = audioCtx.currentTime + 0.05;
+        bgmTimer = setTimeout(bgmScheduler, 40.0); 
+        return;
+      }
+      while (nextTickTime < audioCtx.currentTime + 0.1) {
+        executeBgmTrackSynthesizer(currentBgmBeat, nextTickTime);
+        let roundBpm = baseBpm;
+        if(currentRound === 2) roundBpm = 104; 
+        const secondsPerBeat = 60.0 / roundBpm;
+        nextTickTime += (secondsPerBeat / 3);
+        currentBgmBeat = (currentBgmBeat + 1) % 12;
+      }
+      bgmTimer = setTimeout(bgmScheduler, 30.0);
+    }
+
+    function playTitleScreenBgm가락(step, time) {
+      const melody = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
+      playSynthInstrumentTone("가야금", melody[step], 0.18, time);
+      if(step % 3 === 0) playSynthInstrumentTone("기본장단", 120, 0.08, time);
+    }
+
+    function executeBgmTrackSynthesizer(step, time) {
+      if (step === 0) playSynthInstrumentTone("기본장단", 110, 0.08, time);
+      if (step === 6) playSynthInstrumentTone("기본장단", 150, 0.05, time);
+
+      if (globalUnlockedInstruments["장구"] && (step % 3 === 0)) {
+        playSynthInstrumentTone("장구", 340, 0.04, time);
+      }
+      if (globalUnlockedInstruments["가야금"] && (step % 2 === 0)) {
+        const fArr = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63]; 
+        playSynthInstrumentTone("가야금", fArr[step % 6], 0.12, time);
+      }
+      if (globalUnlockedInstruments["꽹과리"] && (step === 0 || step === 4 || step === 8)) {
+        playSynthInstrumentTone("꽹과리", 950, 0.03, time);
+      }
+      if (globalUnlockedInstruments["북"] && (step % 3 === 0)) {
+        playSynthInstrumentTone("북", 130, 0.08, time);
+      }
+      if (globalUnlockedInstruments["징"] && step === 0) {
+        playSynthInstrumentTone("징", 80, 0.3, time);
+      }
+      if (globalUnlockedInstruments["해금"] && (step % 2 === 0)) {
+        const hArr = [440, 493, 587, 659, 587, 493]; 
+        playSynthInstrumentTone("해금", hArr[step % 6], 0.12, time);
+      }
+      if (globalUnlockedInstruments["대금"] && step % 4 === 0) {
+        playSynthInstrumentTone("대금", 587.33, 0.16, time);
+      }
+      if (globalUnlockedInstruments["단소"] && step % 4 === 2) {
+        playSynthInstrumentTone("단소", 659.25, 0.14, time);
+      }
+    }
+
+    function playSynthInstrumentTone(type, freq, duration, time) {
+      if (!audioCtx || time < audioCtx.currentTime) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      const filter = audioCtx.createBiquadFilter();
+      osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      if (type === "장구" || type === "기본장단") {
+        osc.type = "triangle"; filter.type = "lowpass"; filter.frequency.setValueAtTime(550, time);
+      } else if (type === "북") {
+        osc.type = "sine"; filter.type = "lowpass"; filter.frequency.setValueAtTime(180, time);
+      } else if (type === "꽹과리") {
+        osc.type = "sawtooth"; filter.type = "highpass"; filter.frequency.setValueAtTime(900, time);
+      } else if (type === "징") {
+        osc.type = "sine"; filter.type = "lowpass"; filter.frequency.setValueAtTime(120, time);
+        gain.gain.setValueAtTime(0.35, time); gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+        osc.frequency.setValueAtTime(freq, time); osc.frequency.linearRampToValueAtTime(freq - 12, time + duration);
+        osc.start(time); osc.stop(time + duration + 0.05); return;
+      } else if (type === "가야금") {
+        osc.type = "triangle";
+        gain.gain.setValueAtTime(0.38, time); gain.gain.exponentialRampToValueAtTime(0.004, time + duration);
+        osc.frequency.setValueAtTime(freq, time); osc.start(time); osc.stop(time + duration); return;
+      } else if (type === "해금") {
+        osc.type = "sawtooth"; filter.type = "bandpass"; filter.frequency.setValueAtTime(freq, time);
+      } else if (type === "대금" || type === "단소") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, time); osc.frequency.linearRampToValueAtTime(freq + 6, time + duration * 0.4);
+      }
+      gain.gain.setValueAtTime(0.2, time); gain.gain.exponentialRampToValueAtTime(0.005, time + duration);
+      osc.start(time); osc.stop(time + duration + 0.01);
+    }
+
+    function mainLoop() { update(); draw(); requestAnimationFrame(mainLoop); }
+    mainLoop();
+  </script>
+</body>
+</html>
